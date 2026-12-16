@@ -1,0 +1,28 @@
+name: Build MOMENT HOCKEY DOWNLOADER (Mac)
+on:
+  push:
+    paths: ['youtube-downloader/**', '.github/workflows/downloader.yml']
+  workflow_dispatch:
+jobs:
+  mac:
+    runs-on: macos-latest   # Apple silicon (arm64)
+    defaults:
+      run:
+        working-directory: youtube-downloader
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-audit --no-fund
+      - run: bash scripts/fetch-bin.sh
+      - name: Check bundled programs run
+        run: |
+          bin/yt-dlp --version
+          bin/deno --version
+          "$(node -p "require('ffmpeg-static')")" -version | head -1
+      - run: npx electron-builder --mac dmg --arm64 --publish never
+        env: { CSC_IDENTITY_AUTO_DISCOVERY: 'false' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MOMENT-HOCKEY-DOWNLOADER-mac
+          path: youtube-downloader/dist/*.dmg

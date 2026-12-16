@@ -1,0 +1,28 @@
+{
+  "name": "moment-hockey-downloader",
+  "productName": "MOMENT HOCKEY DOWNLOADER",
+  "version": "0.1.0",
+  "description": "YouTube 등 영상 주소로 경기 영상을 MP4로 저장하는 Mac 앱 (yt-dlp + ffmpeg)",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "fetch-bin": "bash scripts/fetch-bin.sh",
+    "dist:mac": "electron-builder --mac dmg --arm64"
+  },
+  "dependencies": {
+    "ffmpeg-static": "^5.2.0"
+  },
+  "devDependencies": {
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "app.momenthockey.downloader",
+    "productName": "MOMENT HOCKEY DOWNLOADER",
+    "files": ["main.js", "preload.js", "tools.js", "app/**/*", "package.json"],
+    "asarUnpack": ["node_modules/ffmpeg-static/**"],
+    "extraResources": [{ "from": "bin", "to": "bin" }],
+    "mac": { "target": "dmg", "category": "public.app-category.sports" },
+    "artifactName": "MOMENT-HOCKEY-DOWNLOADER-${version}-${arch}.${ext}"
+  }
+}
