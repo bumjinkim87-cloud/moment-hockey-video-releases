@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MOMENT HOCKEY DOWNLOADER</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Same look as MOMENT HOCKEY VIDEO: ice white ground, navy ink, home red, away blue, goal-light amber */
+:root{color-scheme:light dark;--bg:light-dark(#f7fafc,#0b1220);--panel:light-dark(#ffffff,#121b2e);--ink:light-dark(#0b1b33,#e8eef7);--mute:light-dark(#5a6b82,#93a3ba);--line:light-dark(#d5dee9,#26324a);--home:light-dark(#c8102e,#ff5468);--away:light-dark(#0057b8,#5aa2ff);--amber:#ffb400;--ice:light-dark(#e7f0f8,#16223a)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Barlow,system-ui,sans-serif}
+main{max-width:720px;margin:0 auto;padding:22px max(4vw,16px) 28px}
+h1{font:700 30px/1.05 "Barlow Condensed",sans-serif;letter-spacing:-.01em;margin:0}
+h1 small{font:400 13px Barlow,system-ui;color:var(--mute);margin-left:8px;letter-spacing:0}
+.sub{color:var(--mute);margin:4px 0 18px}
+button,input,select{font:inherit;font-size:15px;color:var(--ink)}
+button{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 14px;cursor:pointer;min-height:40px;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+button:hover:not(:disabled){border-color:var(--ink)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--away);outline-offset:2px}
+.pri{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+.go{background:var(--home);border-color:var(--home);color:#fff;font:700 19px "Barlow Condensed",sans-serif;letter-spacing:.02em;min-height:48px;width:100%}
+input,select{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 10px;min-height:40px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:14px}
+.row{display:flex;gap:8px;align-items:center}
+.row>input{flex:1}
+label.f{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+label.f input,label.f select{color:var(--ink)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.vid{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:start}
+.vid img{width:200px;aspect-ratio:16/9;object-fit:cover;border-radius:8px;background:var(--ice)}
+.vid h2{font:600 18px/1.25 Barlow,system-ui;margin:0 0 4px;overflow-wrap:anywhere}
+.meta{color:var(--mute);font-size:14px}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px;margin-top:10px}
+.chk input{min-height:auto;width:18px;height:18px;accent-color:var(--ink)}
+.hint{font-size:13px;color:var(--mute);margin:6px 0 0}
+.dir{display:flex;gap:8px;align-items:center}
+.dir code{flex:1;font:13px ui-monospace,Menlo,monospace;background:var(--ice);border-radius:6px;padding:9px 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar{position:relative;height:34px;border-radius:8px;background:var(--ice);overflow:hidden;margin-top:12px}
+.bar i{position:absolute;inset:0 auto 0 0;width:0;background:var(--amber);transition:width .2s}
+.bar.busy i{width:30%!important;animation:slide 1.2s linear infinite}
+@keyframes slide{from{left:-30%}to{left:100%}}
+.bar span{position:relative;display:block;text-align:center;line-height:34px;font-weight:600;font-size:14px}
+.err{color:var(--home);font-weight:600;margin-top:10px;overflow-wrap:anywhere}
+.done{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.done b{flex-basis:100%;overflow-wrap:anywhere}
+.legal{font-size:12.5px;color:var(--mute);border-left:3px solid var(--amber);padding:2px 0 2px 10px;margin-top:18px}
+.foot{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;margin-top:14px;font-size:13px;color:var(--mute)}
+.foot button{min-height:32px;font-size:13px;padding:4px 10px}
+@media (max-width:560px){.vid{grid-template-columns:1fr}.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+  <h1>MOMENT HOCKEY DOWNLOADER<small id="ver"></small></h1>
+  <p class="sub">영상 주소를 붙여 넣으면 MP4 파일로 저장합니다. 저장한 파일은 MOMENT HOCKEY VIDEO에서 바로 열 수 있어요.</p>
+
+  <div class="panel">
+    <label class="f" for="url">YouTube 영상 주소</label>
+    <div class="row" style="margin-top:4px">
+      <input id="url" type="url" placeholder="https://www.youtube.com/watch?v=..." autocomplete="off" spellcheck="false">
+      <button id="paste">붙여넣기</button>
+      <button id="load" class="pri">불러오기</button>
+    </div>
+    <div id="loading" class="hint" hidden>영상 정보를 확인하는 중…</div>
+    <div id="loadErr" class="err" hidden></div>
+  </div>
+
+  <div id="opts" class="panel" hidden>
+    <div class="vid">
+      <img id="thumb" alt="">
+      <div>
+        <h2 id="title"></h2>
+        <div class="meta" id="meta"></div>
+      </div>
+    </div>
+
+    <div class="grid" style="margin-top:16px">
+      <label class="f">화질
+        <select id="quality"></select>
+      </label>
+      <label class="f">받을 부분
+        <select id="range">
+          <option value="all">전체 영상</option>
+          <option value="part">일부 구간만</option>
+        </select>
+      </label>
+    </div>
+
+    <div id="part" hidden>
+      <div class="grid" style="margin-top:12px">
+        <label class="f">시작 (예: 12:30 또는 1:05:00)
+          <input id="start" placeholder="0:00" inputmode="numeric">
+        </label>
+        <label class="f">끝
+          <input id="end" placeholder="끝까지" inputmode="numeric">
+        </label>
+      </div>
+      <label class="chk"><input id="exact" type="checkbox"> 정확한 시간에 자르기 (느림, 다시 인코딩)</label>
+      <p class="hint">체크하지 않으면 시작과 끝이 몇 초 정도 앞뒤로 넓게 잘릴 수 있지만 훨씬 빨라요.</p>
+    </div>
+
+    <label class="f" style="margin-top:14px">저장 폴더</label>
+    <div class="dir" style="margin-top:4px"><code id="dir"></code><button id="chooseDir">바꾸기</button></div>
+
+    <div style="margin-top:16px"><button id="go" class="go">MP4로 저장</button></div>
+
+    <div id="prog" hidden>
+      <div class="bar" id="bar"><i id="fill"></i><span id="ptext">준비 중</span></div>
+      <div class="row" style="justify-content:flex-end;margin-top:8px"><button id="cancel">취소</button></div>
+    </div>
+    <div id="dlErr" class="err" hidden></div>
+    <div id="done" class="done" hidden>
+      <b id="doneName"></b>
+      <button id="reveal" class="pri">Finder에서 보기</button>
+      <button id="open">바로 열기</button>
+    </div>
+  </div>
+
+  <p class="legal">직접 촬영했거나, 소유하거나, 사용 허락을 받은 영상만 저장하세요. 다른 사람의 영상을 허락 없이 내려받는 것은 YouTube 약관과 저작권법에 어긋날 수 있습니다.</p>
+
+  <div class="foot">
+    <span id="ytv">다운로드 엔진 확인 중…</span>
+    <button id="upd">다운로드 엔진 업데이트</button>
+  </div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let info = null, dir = '', saved = null, busy = false;
+
+function fmt(s) {
+  s = Math.floor(s || 0);
+  const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60;
+  return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0');
+}
+// "1:05:00", "12:30", "90" -> seconds; '' -> null; bad -> NaN
+function parseTime(t) {
+  t = String(t || '').trim().replace(/[.,]/g, ':');
+  if (!t) return null;
+  if (!/^\d+(:\d{1,2}){0,2}$/.test(t)) return NaN;
+  return t.split(':').reduce((a, n) => a * 60 + Number(n), 0);
+}
+function show(el, on) { $(el).hidden = !on; }
+
+async function init() {
+  $('ver').textContent = 'v' + await dl.version();
+  const s = await dl.settings();
+  dir = s.dir; $('dir').textContent = dir; $('dir').title = dir;
+  if (s.quality) $('quality').dataset.want = s.quality;
+  engineVersion();
+}
+async function engineVersion() {
+  const r = await dl.ytdlpVersion();
+  $('ytv').textContent = r.ok ? '다운로드 엔진 yt-dlp ' + r.value : '다운로드 엔진을 실행할 수 없음: ' + r.error;
+}
+
+$('paste').onclick = async () => {
+  try { $('url').value = (await navigator.clipboard.readText()).trim(); } catch {}
+  $('url').focus();
+};
+$('url').addEventListener('keydown', e => { if (e.key === 'Enter') load(); });
+$('load').onclick = load;
+
+async function load() {
+  const url = $('url').value.trim();
+  if (!/^https?:\/\//i.test(url)) { $('loadErr').textContent = '영상 주소(https://로 시작)를 넣어 주세요.'; show('loadErr', true); return; }
+  if (busy) return;
+  show('loadErr', false); show('opts', false); show('loading', true); $('load').disabled = true;
+  const r = await dl.info(url);
+  show('loading', false); $('load').disabled = false;
+  if (!r.ok) { $('loadErr').textContent = '불러오지 못했어요: ' + r.error; show('loadErr', true); return; }
+  info = { ...r.value, url };
+  $('thumb').hidden = !info.thumbnail; $('thumb').src = info.thumbnail || '';
+  $('title').textContent = info.title;
+  $('meta').textContent = [info.uploader, info.duration ? '길이 ' + fmt(info.duration) : '', info.isLive ? '실시간 방송' : ''].filter(Boolean).join(' · ');
+  const hs = info.heights.filter(h => h <= 1080);
+  const want = $('quality').dataset.want;
+  $('quality').innerHTML = '<option value="0">가장 좋은 화질 (호환 MP4)</option>' +
+    [1080, 720, 480, 360].filter(h => hs.some(x => x >= h)).map(h => `<option value="${h}">${h}p</option>`).join('');
+  if (want && [...$('quality').options].some(o => o.value === want)) $('quality').value = want;
+  $('end').placeholder = info.duration ? fmt(info.duration) + ' (끝까지)' : '끝까지';
+  resetResult();
+  show('opts', true);
+}
+
+$('range').onchange = () => show('part', $('range').value === 'part');
+$('quality').onchange = () => dl.saveSettings({ quality: $('quality').value });
+$('chooseDir').onclick = async () => {
+  const d = await dl.chooseDir(dir);
+  if (d) { dir = d; $('dir').textContent = d; $('dir').title = d; }
+};
+
+function resetResult() { show('prog', false); show('dlErr', false); show('done', false); }
+
+$('go').onclick = async () => {
+  if (!info || busy) return;
+  resetResult();
+  const opts = { url: info.url, dir, height: Number($('quality').value) || 0, start: null, end: null, exact: false };
+  if ($('range').value === 'part') {
+    const a = parseTime($('start').value), b = parseTime($('end').value);
+    if (Number.isNaN(a) || Number.isNaN(b)) return fail('시간은 12:30 또는 1:05:00 처럼 적어 주세요.');
+    if (a != null && b != null && b <= a) return fail('끝 시간이 시작 시간보다 뒤여야 해요.');
+    if (info.duration && a != null && a >= info.duration) return fail('시작 시간이 영상 길이(' + fmt(info.duration) + ')보다 길어요.');
+    opts.start = a; opts.end = b; opts.exact = $('exact').checked;
+  }
+  busy = true; $('go').disabled = true; $('load').disabled = true;
+  setBar({ stage: '준비 중', pct: 0 }); show('prog', true);
+  const r = await dl.download(opts);
+  busy = false; $('go').disabled = false; $('load').disabled = false; show('prog', false);
+  if (!r.ok) return fail('저장하지 못했어요: ' + r.error + '\n아래 "다운로드 엔진 업데이트"를 누른 뒤 다시 해 보세요.');
+  if (r.value.cancelled) return fail('취소했어요.');
+  saved = r.value.file;
+  $('doneName').textContent = '저장 완료: ' + (saved ? saved.split('/').pop() : dir);
+  show('done', true);
+};
+function fail(msg) { $('dlErr').textContent = msg; $('dlErr').style.whiteSpace = 'pre-line'; show('dlErr', true); }
+
+function setBar(p) {
+  const bar = $('bar');
+  if (p.pct == null) { bar.classList.add('busy'); $('ptext').textContent = p.stage; return; }
+  bar.classList.remove('busy');
+  $('fill').style.width = p.pct + '%';
+  $('ptext').textContent = p.stage + ' ' + p.pct.toFixed(0) + '%' + (p.speed && !/N\/A|Unknown/.test(p.speed) ? ' · ' + p.speed : '') + (p.eta && !/N\/A|Unknown/.test(p.eta) ? ' · 남은 시간 ' + p.eta : '');
+}
+dl.onProgress(setBar);
+$('cancel').onclick = () => dl.cancel();
+$('reveal').onclick = () => dl.reveal(saved);
+$('open').onclick = () => dl.openFile(saved);
+
+$('upd').onclick = async () => {
+  $('upd').disabled = true; $('ytv').textContent = '업데이트 확인 중…';
+  const r = await dl.updateYtdlp();
+  $('upd').disabled = false;
+  if (!r.ok || !r.value.ok) { $('ytv').textContent = '업데이트 실패: ' + (r.ok ? r.value.text : r.error); return; }
+  await engineVersion();
+  $('ytv').textContent += ' (최신)';
+};
+
+init();
+</script>
+</body>
+</html>
